@@ -3,46 +3,72 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Blue Rose - For U Azzam</title>
+  <title>Edelweiss - For U Azzam</title>
   <style>
+    @import url('https://googleapis.com');
+
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      background: #000;
+      background: radial-gradient(circle at 50% 45%, #0b132b 0%, #03050a 75%, #000000 100%);
       overflow: hidden;
       display: flex;
       justify-content: center;
       align-items: center;
       height: 100vh;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
     }
     canvas { display: block; }
-    .dedication {
+
+    .text-container {
       position: fixed;
-      bottom: 42px;
-      color: #7dd3fc;
-      font-size: 18px;
-      font-weight: 500;
-      letter-spacing: 2px;
-      text-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      bottom: 24px;
+      text-align: center;
+      z-index: 10;
+      pointer-events: none;
+      padding: 0 16px;
+    }
+    .dedication {
+      font-family: 'Cinzel', serif;
+      color: #fef08a;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-shadow: 0 0 15px rgba(250, 204, 21, 0.7), 0 0 30px rgba(255, 255, 255, 0.3);
       opacity: 0;
-      animation: fadeIn 3s ease forwards 1.5s;
+      animation: fadeUp 2.5s ease forwards 1.2s;
+    }
+    .subtitle {
+      color: rgba(226, 232, 240, 0.85);
+      font-size: 12px;
+      font-style: italic;
+      letter-spacing: 1px;
+      margin-top: 6px;
+      opacity: 0;
+      animation: fadeUp 2.5s ease forwards 2.2s;
     }
     .credit {
-      position: fixed;
-      bottom: 16px;
-      color: rgba(255, 255, 255, 0.65);
-      font-size: 12px;
-      letter-spacing: 0.8px;
+      color: rgba(148, 163, 184, 0.65);
+      font-size: 11px;
+      letter-spacing: 1px;
+      margin-top: 12px;
+      opacity: 0;
+      animation: fadeUp 2.5s ease forwards 2.8s;
     }
-    @keyframes fadeIn {
-      to { opacity: 1; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
   </style>
 </head>
 <body>
   <canvas id="canvas"></canvas>
-  <div class="dedication">for u azzam 💙</div>
-  <div class="credit">Creator: @ohpishiwak</div>
+
+  <div class="text-container">
+    <div class="dedication">for u azzam ✨</div>
+    <div class="subtitle">"Edelweiss — the eternal flower that blooms only on the highest peaks."</div>
+    <div class="credit">Creator: @ohpishiwak</div>
+  </div>
 
   <script>
     const canvas = document.getElementById('canvas');
@@ -51,128 +77,239 @@
     let w = canvas.width = window.innerWidth;
     let h = canvas.height = window.innerHeight;
 
-    window.addEventListener('resize', () => {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-      init();
-    });
-
+    let stars = [];
+    let fireflies = [];
+    let shootingStar = null;
+    let stems = [];
     let progress = 0;
-    const roses = [];
+
+    const flowerCanvas = document.createElement('canvas');
+    const fCtx = flowerCanvas.getContext('2d');
 
     function init() {
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, w, h);
+      w = canvas.width = flowerCanvas.width = window.innerWidth;
+      h = canvas.height = flowerCanvas.height = window.innerHeight;
+
+      fCtx.clearRect(0, 0, w, h);
       progress = 0;
-      roses.length = 0;
-      const base = Math.min(w, h) * 0.0022;
-      // Susunan 3 kuntum mawar biru
-      roses.push({ cx: w * 0.53, cy: h * 0.42, scale: base * 1.15, rot: 0.1 });
-      roses.push({ cx: w * 0.39, cy: h * 0.34, scale: base * 0.82, rot: -0.4 });
-      roses.push({ cx: w * 0.43, cy: h * 0.58, scale: base * 0.88, rot: 0.5 });
+
+      stars = Array.from({ length: 110 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h * 0.85,
+        r: Math.random() * 1.4,
+        alpha: Math.random(),
+        speed: 0.008 + Math.random() * 0.015
+      }));
+
+      fireflies = Array.from({ length: 28 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: -0.15 - Math.random() * 0.35,
+        r: 1.2 + Math.random() * 2,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      const baseScale = Math.min(w, h) * 0.0023;
+      stems = [
+        {
+          startX: w * 0.49, startY: h * 0.92,
+          cpX: w * 0.48, cpY: h * 0.65,
+          endX: w * 0.51, endY: h * 0.38,
+          scale: baseScale * 1.15,
+          heads: [
+            { dx: 0, dy: 0, s: 1.0 },
+            { dx: -36 * baseScale, dy: 28 * baseScale, s: 0.78 },
+            { dx: 38 * baseScale, dy: 24 * baseScale, s: 0.75 },
+            { dx: -16 * baseScale, dy: -32 * baseScale, s: 0.72 },
+            { dx: 22 * baseScale, dy: -26 * baseScale, s: 0.7 }
+          ]
+        },
+        {
+          startX: w * 0.48, startY: h * 0.92,
+          cpX: w * 0.38, cpY: h * 0.68,
+          endX: w * 0.36, endY: h * 0.46,
+          scale: baseScale * 0.92,
+          heads: [
+            { dx: 0, dy: 0, s: 0.95 },
+            { dx: -28 * baseScale, dy: 20 * baseScale, s: 0.7 },
+            { dx: 26 * baseScale, dy: 22 * baseScale, s: 0.68 }
+          ]
+        },
+        {
+          startX: w * 0.50, startY: h * 0.92,
+          cpX: w * 0.60, cpY: h * 0.70,
+          endX: w * 0.63, endY: h * 0.49,
+          scale: baseScale * 0.88,
+          heads: [
+            { dx: 0, dy: 0, s: 0.92 },
+            { dx: -24 * baseScale, dy: 22 * baseScale, s: 0.68 },
+            { dx: 28 * baseScale, dy: 18 * baseScale, s: 0.65 }
+          ]
+        }
+      ];
     }
 
-    function drawSketchLines(cx, cy, scale) {
-      for (let i = 0; i < 6; i++) {
-        const yOff = (Math.random() - 0.5) * 170 * scale;
-        const width = (75 + Math.random() * 130) * scale;
-        ctx.strokeStyle = `rgba(186, 230, 253, ${Math.random() * 0.12})`;
-        ctx.lineWidth = 0.7;
-        ctx.beginPath();
-        ctx.moveTo(cx - width, cy + yOff);
-        ctx.lineTo(cx + width, cy + yOff + (Math.random() - 0.5) * 5);
-        ctx.stroke();
+    window.addEventListener('resize', init);
+
+    function drawEdelweissHead(x, y, scale) {
+      for (let i = 0; i < 2; i++) {
+        const yOff = (Math.random() - 0.5) * 70 * scale;
+        const lineW = (40 + Math.random() * 65) * scale;
+        fCtx.strokeStyle = 'rgba(226, 232, 240, 0.045)';
+        fCtx.lineWidth = 0.6;
+        fCtx.beginPath();
+        fCtx.moveTo(x - lineW, y + yOff);
+        fCtx.lineTo(x + lineW, y + yOff);
+        fCtx.stroke();
+      }
+
+      const petalCount = 12;
+      for (let p = 0; p < petalCount; p++) {
+        const baseAngle = (p * Math.PI * 2) / petalCount + (p % 2) * 0.15;
+        const petalLen = (34 + (p % 3) * 8) * scale;
+        const petalWid = 8.5 * scale;
+
+        fCtx.save();
+        fCtx.translate(x, y);
+        fCtx.rotate(baseAngle);
+
+        for (let i = 0; i < 6; i++) {
+          const t = Math.random();
+          const dist = t * petalLen;
+          const spread = Math.sin(t * Math.PI) * petalWid * (Math.random() * 2 - 1);
+
+          const shade = Math.floor(225 + Math.random() * 30);
+          fCtx.strokeStyle = `rgba(${shade}, ${shade + 2}, 255, 0.22)`;
+          fCtx.lineWidth = 0.85;
+          fCtx.beginPath();
+          fCtx.moveTo(0, 0);
+          fCtx.quadraticCurveTo(dist * 0.55, spread * 1.25, dist, spread * 0.3);
+          fCtx.stroke();
+
+          if (Math.random() > 0.45) {
+            const edgeY = Math.sin(t * Math.PI) * petalWid * (Math.random() > 0.5 ? 1 : -1);
+            fCtx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+            fCtx.lineWidth = 0.6;
+            fCtx.beginPath();
+            fCtx.moveTo(dist, edgeY);
+            fCtx.lineTo(
+              dist + (Math.random() - 0.3) * 6 * scale,
+              edgeY + (edgeY > 0 ? 5 : -5) * scale
+            );
+            fCtx.stroke();
+          }
+        }
+        fCtx.restore();
+      }
+
+      const florets = 5;
+      for (let f = 0; f < florets; f++) {
+        const fAngle = (f * Math.PI * 2) / florets;
+        const fx = x + Math.cos(fAngle) * 4.5 * scale;
+        const fy = y + Math.sin(fAngle) * 4.5 * scale;
+
+        fCtx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+        fCtx.beginPath();
+        fCtx.arc(fx, fy, 3.2 * scale, 0, Math.PI * 2);
+        fCtx.fill();
+
+        fCtx.fillStyle = 'rgba(180, 110, 15, 0.35)';
+        fCtx.beginPath();
+        fCtx.arc(fx, fy, 1.3 * scale, 0, Math.PI * 2);
+        fCtx.fill();
       }
     }
 
-    function drawStemAndLeaves(cx, cy, scale) {
-      // Batang hijau kebiruan
-      ctx.strokeStyle = 'rgba(45, 115, 95, 0.16)';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy + 20 * scale);
-      ctx.quadraticCurveTo(cx - 15 * scale, cy + 160 * scale, w * 0.47, h);
-      ctx.stroke();
+    function drawStemAndLeaves(stem) {
+      const { startX, startY, cpX, cpY, endX, endY, scale } = stem;
 
-      // Daun sketsa
-      const leafY = cy + 115 * scale;
-      ctx.strokeStyle = 'rgba(55, 140, 115, 0.14)';
-      ctx.beginPath();
-      ctx.moveTo(cx - 5 * scale, leafY);
-      ctx.quadraticCurveTo(cx + 45 * scale, leafY - 25 * scale, cx + 70 * scale, leafY + 5 * scale);
-      ctx.quadraticCurveTo(cx + 35 * scale, leafY + 20 * scale, cx - 5 * scale, leafY);
-      ctx.stroke();
+      fCtx.strokeStyle = 'rgba(163, 184, 168, 0.16)';
+      fCtx.lineWidth = 1.6 * scale;
+      fCtx.beginPath();
+      fCtx.moveTo(startX, startY);
+      fCtx.quadraticCurveTo(cpX, cpY, endX, endY);
+      fCtx.stroke();
+
+      const leafPositions = [0.28, 0.45, 0.62, 0.78];
+      leafPositions.forEach((t, idx) => {
+        const lx = (1 - t) * (1 - t) * startX + 2 * (1 - t) * t * cpX + t * t * endX;
+        const ly = (1 - t) * (1 - t) * startY + 2 * (1 - t) * t * cpY + t * t * endY;
+        const dir = idx % 2 === 0 ? 1 : -1;
+        const leafLen = (38 - t * 14) * scale;
+
+        fCtx.strokeStyle = 'rgba(203, 213, 225, 0.2)';
+        fCtx.lineWidth = 0.9;
+        fCtx.beginPath();
+        fCtx.moveTo(lx, ly);
+        fCtx.quadraticCurveTo(
+          lx + dir * leafLen * 0.5,
+          ly - 14 * scale,
+          lx + dir * leafLen,
+          ly - 24 * scale
+        );
+        fCtx.stroke();
+      });
     }
 
-    function drawBlueRoseFrame(rose) {
-      const { cx, cy, scale, rot } = rose;
-      drawSketchLines(cx, cy, scale);
-      drawStemAndLeaves(cx, cy, scale);
-
-      // Menggambar kelopak mawar berlapis dari luar ke dalam (spiral)
-      const layers = 5;
-      for (let layer = layers; layer >= 1; layer--) {
-        const petalsInLayer = layer * 3 + 2;
-        const radius = layer * 22 * scale;
-
-        for (let p = 0; p < petalsInLayer; p++) {
-          const angle = rot + (p * Math.PI * 2) / petalsInLayer + layer * 0.45;
-          const px = cx + Math.cos(angle) * (radius * 0.45);
-          const py = cy + Math.sin(angle) * (radius * 0.45);
-
-          ctx.save();
-          ctx.translate(px, py);
-          ctx.rotate(angle + Math.PI / 2);
-
-          // Serat garis kelopak mawar biru
-          for (let i = 0; i < 6; i++) {
-            const spread = (Math.random() - 0.5) * radius * 1.4;
-            const curveH = radius * (0.7 + Math.random() * 0.45);
-
-            // Gradasi biru tua di dalam, biru cerah/cyan di luar
-            const r = Math.floor(15 + (layer / layers) * 45 + Math.random() * 25);
-            const g = Math.floor(70 + (layer / layers) * 115 + Math.random() * 35);
-            const b = Math.floor(185 + Math.random() * 70);
-
-            ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, 0.2)`;
-            ctx.lineWidth = 0.9;
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.bezierCurveTo(
-              spread * 1.2, -curveH * 0.5,
-              spread * 0.8, -curveH * 1.1,
-              0, -curveH
-            );
-            ctx.stroke();
-
-            // Efek garis tepi putih/es halus (point-lines glow)
-            if (Math.random() > 0.65) {
-              ctx.strokeStyle = 'rgba(224, 242, 254, 0.32)';
-              ctx.beginPath();
-              ctx.moveTo(spread * 0.7, -curveH * 0.85);
-              ctx.lineTo(
-                spread * 0.7 + (Math.random() - 0.5) * 12 * scale,
-                -curveH * 0.85 - Math.random() * 10 * scale
-              );
-              ctx.stroke();
-            }
-          }
-
-          ctx.restore();
-        }
+    function spawnShootingStar() {
+      if (!shootingStar && Math.random() < 0.008) {
+        shootingStar = {
+          x: Math.random() * w * 0.7,
+          y: Math.random() * h * 0.3,
+          len: 90 + Math.random() * 60,
+          speed: 11 + Math.random() * 5,
+          alpha: 1
+        };
       }
     }
 
     function animate() {
-      if (progress < 250) {
-        roses.forEach(rose => drawBlueRoseFrame(rose));
+      if (progress < 180) {
+        stems.forEach(stem => {
+          drawStemAndLeaves(stem);
+          stem.heads.forEach(head => {
+            drawEdelweissHead(
+              stem.endX + head.dx,
+              stem.endY + head.dy,
+              stem.scale * head.s
+            );
+          });
+        });
         progress++;
       }
-      requestAnimationFrame(animate);
-    }
 
-    init();
-    animate();
-  </script>
-</body>
-</html>
+      ctx.clearRect(0, 0, w, h);
+
+      const glow = ctx.createRadialGradient(w * 0.5, h * 0.46, 10, w * 0.5, h * 0.46, Math.min(w, h) * 0.42);
+      glow.addColorStop(0, 'rgba(254, 240, 138, 0.08)');
+      glow.addColorStop(0.5, 'rgba(148, 163, 184, 0.04)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+
+      stars.forEach(s => {
+        s.alpha += s.speed;
+        const a = 0.25 + Math.abs(Math.sin(s.alpha)) * 0.75;
+        ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      spawnShootingStar();
+      if (shootingStar) {
+        const grad = ctx.createLinearGradient(
+          shootingStar.x, shootingStar.y,
+          shootingStar.x - shootingStar.len, shootingStar.y - shootingStar.len * 0.5
+        );
+        grad.addColorStop(0, `rgba(255, 255, 255, ${shootingStar.alpha})`);
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(shootingStar.x, shootingStar.y);
+        ctx.lineTo(shootingStar.x - shootingStar.len, shootingStar.y - shootingStar.len * 0.5);
+        ctx.stroke();
+
